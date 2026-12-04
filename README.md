@@ -1,5 +1,10 @@
 # DAPC: Efficient Prompt Compression with Debiased Attention for Long-Context Transformer Inference.
 
+### Paper and supplementary material
+
+- [Paper](paper/DAPC-paper.pdf)
+- [Supplementary material](paper/DAPC-supplementary.pdf)
+
 ### Overview
 
 Long-context inputs significantly increase the reasoning and memory cost of large language models. This repository builds on the LLMLingua family of methods to compress prompts on benchmark datasets such as LongBench, LongBench-E and InfiniteBench. It provides end-to-end scripts for prompt compression and evaluation, making it easy to reproduce results and extend to your own use cases.
