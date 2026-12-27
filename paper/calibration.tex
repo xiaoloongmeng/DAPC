@@ -1,0 +1,86 @@
+\documentclass[letterpaper,10pt]{article}
+\usepackage[letterpaper,left=.75in,right=.75in,top=.74in,bottom=.82in,footskip=26pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx,tgtermes,courier,amsmath,booktabs,microtype}
+\makeatletter\let\readrows\@@input\makeatother
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\newcommand{\subhead}[1]{\par\addvspace{10pt}\noindent{\large\bfseries #1}\par\nobreak\vspace{4pt}\noindent\ignorespaces}
+\newcommand{\lead}[1]{\par\addvspace{6pt}\noindent\textbf{#1}\enspace\ignorespaces}
+\begin{document}
+\setcounter{page}{20}
+\setcounter{table}{8}
+\noindent\begin{minipage}{\textwidth}
+\centering
+{\small\itshape DAPC \quad Supplementary Material \quad Post-publication experiment\par}
+\vspace{9pt}
+{\large\bfseries G\quad Calibrating Attention with Reference Prompts\par}
+\end{minipage}
+
+\vspace{9pt}
+\noindent
+Appendix B.5 uses a short negative prompt to estimate the attention that a document attracts across questions.
+We test one or three references in the original task template.
+Filling the reference question field with \texttt{N/A} improves mean F1 by 5.25 points over the original DAPC configuration on this sample.
+
+\vspace{9pt}
+\begingroup
+\centering
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular*}{\linewidth}{@ {\extracolsep{\fill}}lrrrrr@ {}}
+\toprule
+& \multicolumn{3}{c}{QA F1 (\%)} & \multicolumn{2}{c}{Compression time (ms)}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-6}
+Method & 2K & 20\% & Mean & First question & New question (BG + KV)\\
+\midrule
+\readrows rows.tex
+\bottomrule
+\end{tabular*}\par
+\endgroup
+\vspace{6pt}
+\refstepcounter{table}
+\noindent Table \thetable\hspace{.5em} \textbf{Reference prompts on six LongBench QA tasks.}
+We average F1 over questions, then tasks, then budgets.
+The last column reuses source tokens, their key--value cache (KV) and available background profiles (BG).
+We rescore and select tokens for each new question.
+
+\vspace{6pt}
+\noindent\begin{minipage}[t]{.478\textwidth}
+\subhead{G.1\quad Estimating background attention}
+Attn-QA keeps tokens with the highest attention $A$ from the current question. Anchor2Span closes spans at high-scoring tokens and ranks spans by their mean scores.
+
+\lead{Original reference.}
+The instruction \emph{Pay attention to redundant information.} yields profile $L$ in seven tokens. DAPC (NN) uses $N=A-L$ for both endpoints and ranking.
+
+\lead{Matched references.}
+In the positive template we substitute \emph{What dates and time periods are mentioned?} for P1 or \texttt{N/A} for the placeholder. Each uses $A$ minus its reference profile for both steps.
+
+\lead{Three references.}
+We average the profiles for the date question and two additional questions, \emph{Which people and organizations are named?} and \emph{What locations and places are described?} Let $\bar R$ denote this mean. Centering $A$ over the four profiles gives
+\[
+  Q = A - \tfrac14 (A + 3\bar R)
+    = \tfrac34 (A-\bar R).
+\]
+NQ keeps the original $N$ endpoints and ranks spans by $Q$. It therefore needs both the short instruction and all three references. QQ uses $Q$ for both steps.
+
+\lead{Evaluation.}
+Qwen2.5-7B-Instruct compresses and answers 450 questions on 261 documents. We use 200 NarrativeQA examples and 50 each from Qasper, MultiFieldQA-en, HotpotQA, 2WikiMQA and MuSiQue. The budgets are 2,000 tokens and 20\% of the source, rounded down to blocks of 16. We use greedy decoding with a 128-token limit.
+\end{minipage}\hfill%
+\begin{minipage}[t]{.478\textwidth}
+\subhead{G.2\quad Quality and computational cost}
+\textbf{Does the ranking change help?}
+With endpoints held fixed, NQ improves on NN by 4.47 F1 points (95\% interval $[1.18,7.79]$). Using $Q$ for endpoints as well gives the highest mean F1, 43.51. The additional gain over NQ is 1.67 points $[-0.85,4.21]$. The ranking gain is clearer than the boundary gain.
+
+\lead{How far does one reference go?}
+The date question achieves 42.26 F1 and the placeholder achieves 42.62. The placeholder gains 5.25 points $[2.18,8.39]$ over NN. Its difference from QQ is $-0.89$ points $[-2.93,1.14]$. One matched prompt provides a low-cost proxy for shared attention, although the interval permits a loss of nearly three points relative to QQ.
+
+\lead{When is the extra cost paid?}
+The placeholder saves 389\,ms (21.7\%) on the first question relative to QQ. On a new question, recomputing QQ takes 1,825\,ms. Reusing its background profiles alone reduces this to 1,183\,ms. Keeping source KV as well reduces it to 249\,ms, close to the placeholder's 253\,ms. Both require memory for KV.
+
+\lead{Measurement and scope.}
+We time single requests on a dedicated A100 80\,GB PCIe after warm-up. We average three repetitions from source processing through text reconstruction, excluding answer generation. We time first questions on nine documents across six tasks and independent second questions on six documents from the first three tasks at left.
+
+\smallskip
+Intervals use 20,000 paired document bootstrap draws within tasks, keeping both budgets together. This exploratory QA sample differs from the full benchmark in the main paper.
+\end{minipage}
+\end{document}

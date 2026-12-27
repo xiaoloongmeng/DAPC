@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="268" viewBox="0 0 1280 268" role="img" aria-labelledby="title desc">
+  <title id="title">DAPC · AAAI-27 Oral</title>
+  <desc id="desc">Efficient Prompt Compression with Debiased Attention for Long-Context Transformer Inference. Three spans of a long sequence survive compression in their original order.</desc>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="0.36">
+      <stop stop-color="#0d2339"/><stop offset="1" stop-color="#143c4e"/>
+    </linearGradient>
+    <pattern id="grid" width="27" height="27" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.15" fill="#bee5f0" opacity=".19"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/>
+    </linearGradient>
+    <mask id="edge"><rect x="580" width="700" height="268" fill="url(#fade)"/></mask>
+  </defs>
+  <rect width="1280" height="268" rx="20" fill="url(#paper)"/>
+  <rect x="580" width="700" height="268" rx="20" fill="url(#grid)" mask="url(#edge)"/>
+  <g font-family="Arial, Liberation Sans, sans-serif">
+    <rect x="52" y="39" width="31" height="4" rx="2" fill="#5ee6ce"/>
+    <text x="97" y="47" fill="#80ecda" font-size="19" font-weight="bold" letter-spacing="3">AAAI-27 ORAL</text>
+    <text x="46" y="149" fill="#f7fcff" font-weight="bold" font-size="109" letter-spacing="-4">DAPC</text>
+    <g font-size="27" fill="#e0eff7">
+      <text x="51" y="197">Efficient Prompt Compression with Debiased Attention</text>
+      <text x="51" y="231">for Long-Context Transformer Inference</text>
+    </g>
+  </g>
+  <g transform="translate(745 0)">
+    <g fill-opacity=".18" stroke-width="1.6">
+      <path d="M54 83 C54 132 120 144 120 190 H193 C193 144 127 132 127 83Z" fill="#52e1c3" stroke="#52e1c3"/>
+      <path d="M243 83 C243 130 201 142 201 190 H247 C247 142 289 130 289 83Z" fill="#ffba79" stroke="#ffba79"/>
+      <path d="M351 83 C351 138 255 135 255 190 H328 C328 135 424 138 424 83Z" fill="#52e1c3" stroke="#52e1c3"/>
+    </g>
+    <path d="M77.5 83 C77.5 132 143.5 144 143.5 190 M104.5 83 C104.5 132 170.5 144 170.5 190 M266.5 83 C266.5 130 224.5 142 224.5 190 M374.5 83 C374.5 138 278.5 135 278.5 190 M401.5 83 C401.5 138 305.5 135 305.5 190" stroke="#c2efee" stroke-opacity=".38" fill="none"/>
+    <g stroke="#638799" stroke-width="19" stroke-linecap="round">
+      <path d="M9.5 68v12 M36.5 57v23 M144.5 72v8 M171.5 68v12 M198.5 62v18 M225.5 64v16 M306.5 68v12 M333.5 65v15 M441.5 71v9 M468.5 60v20"/>
+    </g>
+    <g stroke="#6fe7cf" stroke-linecap="round" stroke-width="19">
+      <path d="M63.5 61v19 M90.5 48v32 M117.5 39v41 M360.5 60v20 M387.5 46v34 M414.5 31v49"/>
+    </g>
+    <path d="M252.5 56v24 M279.5 36v44" stroke="#ffbb79" stroke-linecap="round" stroke-width="19"/>
+    <g fill="#77ebd4">
+      <rect x="120" y="185" width="73" height="30" rx="8"/>
+      <rect x="201" y="185" width="46" height="30" rx="8" fill="#ffbb79"/>
+      <rect x="255" y="185" width="73" height="30" rx="8"/>
+    </g>
+  </g>
+</svg>

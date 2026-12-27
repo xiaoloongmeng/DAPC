@@ -1,0 +1,4 @@
+# Separate environment for the offline LongBench reader
+vllm==0.17.1
+torch==2.10.0
+transformers==4.57.6

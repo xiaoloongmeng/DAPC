@@ -1,0 +1,4 @@
+method,correct_pct,missing_pct,truncated_pct,extra_pct
+Attn,4.1,92.4,1.6,1.9
+Attn-QA,16.0,3.2,78.6,2.1
+CAD,89.3,0.0,9.0,1.6

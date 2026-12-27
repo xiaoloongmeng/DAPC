@@ -1,0 +1,15 @@
+torch
+transformers>=4.42
+accelerate
+datasets
+tqdm
+numpy
+sentencepiece
+protobuf
+safetensors
+openai
+vllm
+rouge
+jieba
+fuzzywuzzy
+python-Levenshtein
