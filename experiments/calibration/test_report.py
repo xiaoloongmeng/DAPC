@@ -102,6 +102,54 @@ class SelectorTests(unittest.TestCase):
         self.assertEqual(select_method(profiles, "QQ", 2), [4, 5])
         self.assertEqual(select_method(profiles, "POSITIVE", 2), [0, 1])
 
+    def test_compressor_uses_experiment_policy(self):
+        """Check the public text interface against the same six selectors."""
+        import numpy as np
+        from unittest.mock import patch
+        from dapc import DAPCCompressor, DAPCConfig
+        from dapc.selection import scores, select_method
+        from .protocol import TEMPLATES
+
+        class Tokenizer:
+            def encode(self, text, **kwargs):
+                return list(text.encode())
+
+            def decode(self, ids, **kwargs):
+                return bytes(ids).decode()
+
+        tok = Tokenizer()
+        text, question = "abcdefghij", "What changed?"
+        task = "qasper"
+        a = np.full(10, 10, dtype=np.float32)
+        neg = a - np.array([1, 9, 1, 8, 0, 0, 0, 0, 0, 0], dtype=np.float32)
+        ref = a - np.array([0, 1, 2, 4, 9, 8, 0, 0, 0, 0], dtype=np.float32)
+        raw = {"N": [neg], "Q": [ref, ref / 2, ref / 3], "NA": [a / 2]}
+        refs = make_refs(tok, task, raw)
+        lookup = {bytes(ids): x for k in raw for ids, x in zip(refs[k], raw[k])}
+        lookup[bytes(suffix(tok, task, question))] = a
+        mean = np.mean(raw["Q"], axis=0, dtype=np.float64)
+        expected = scores(a, {"N": neg, "P1": ref, "Q": mean, "NA": a / 2})
+        compressor = DAPCCompressor.__new__(DAPCCompressor)
+        compressor.tokenizer, compressor.model = tok, None
+
+        def score(_, ids, prompts, chunk_size):
+            self.assertEqual(ids, tok.encode(text))
+            self.assertEqual(chunk_size, 1024)
+            return np.stack([lookup[bytes(q)] for q in prompts]).astype(np.float32)
+
+        reads = {"POSITIVE": 1, "NN": 2, "NQ": 5, "P1": 2, "NA": 2, "QQ": 4}
+        with patch("dapc.compressor.score_document", side_effect=score) as forward:
+            for method in MAIN:
+                compressor.cfg = DAPCConfig(target_len=2, method=method, template=TEMPLATES[task]["scorer"])
+                out = compressor.compress(text, question)
+                ix = select_method(expected, method, 2)
+                self.assertEqual(out["selected_positions"], ix)
+                self.assertEqual(out["compressed_prompt"], "".join(text[i] for i in ix))
+                self.assertEqual(len(forward.call_args.args[2]), reads[method])
+            compressor.cfg = DAPCConfig(target_len=50)
+            self.assertEqual(compressor.compress(text, question)["compressed_prompt"], text)
+            self.assertEqual(forward.call_count, len(MAIN))
+
     def test_residual_fill_and_chunk_edges(self):
         import numpy as np
         from dapc.selection import select, spans, scores

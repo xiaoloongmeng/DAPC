@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild the new page from archived statistics. Append it as an incremental PDF update.
+# Rebuild Appendix G from the archived measurements and verify all 29 pages.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python_bin="${PYTHON:-python3}"
@@ -9,7 +9,6 @@ trap 'rm -rf -- "$tmp"' EXIT
 cp paper/calibration.tex "$tmp"
 (cd "$tmp" && pdflatex -halt-on-error -interaction=nonstopmode calibration.tex)
 "$python_bin" - "$tmp" <<'PY'
-import hashlib
 import shutil
 import sys
 from pathlib import Path
@@ -17,27 +16,22 @@ from pathlib import Path
 import pymupdf
 
 tmp = Path(sys.argv[1])
-source = Path("paper/DAPC-complete.pdf")
-original = source.read_bytes()
-if hashlib.sha256(original).hexdigest() != "01020344fbffd444c04e00c76931a8aa5fd70ee12d32f3af8f4bb914de810123":
-    raise ValueError("Unexpected camera-ready PDF")
-extended = tmp / "extended.pdf"
-extended.write_bytes(original)
-with pymupdf.open(extended) as dst, pymupdf.open(tmp / "calibration.pdf") as page:
-    if len(dst) != 28 or len(page) != 1 or dst[-1].rect != page[0].rect:
-        raise ValueError("Check page count and page size before appending")
-    dst.insert_pdf(page)
-    dst.saveIncr()
-if not extended.read_bytes().startswith(original):
-    raise ValueError("Original PDF prefix changed")
-with pymupdf.open(source) as a, pymupdf.open(extended) as b:
-    for i in range(len(a)):
-        if (a[i].get_text() != b[i].get_text() or
-                a[i].get_pixmap(dpi=144).digest != b[i].get_pixmap(dpi=144).digest):
-            raise ValueError(f"Changed original page {i+1}")
-    print(f"{len(a)} original pages verified at 144 dpi, {len(b)} pages total")
-out = Path("runs/paper")
-out.mkdir(exist_ok=True, parents=True)
-shutil.copyfile(tmp / "calibration.pdf", out / "DAPC-appendix-G.pdf")
-shutil.copyfile(extended, out / "DAPC-extended.pdf")
+source = Path("paper/DAPC-extended.pdf")
+rebuilt = tmp / source.name
+with pymupdf.open(source) as book, pymupdf.open(tmp / "calibration.pdf") as page:
+    if len(book) != 29 or len(page) != 1 or book[-1].rect != page[0].rect:
+        raise ValueError("Expected the 29-page extended paper and a one-page Appendix G")
+    book.delete_page(28)
+    book.insert_pdf(page)
+    book.save(rebuilt, garbage=1, deflate=True)
+
+with pymupdf.open(source) as original, pymupdf.open(rebuilt) as output:
+    for i, (a, b) in enumerate(zip(original, output, strict=True), 1):
+        if (a.rect != b.rect or a.get_text() != b.get_text() or
+                a.get_pixmap(dpi=144).digest != b.get_pixmap(dpi=144).digest):
+            raise ValueError(f"Page {i} differs from the released paper")
+out = Path("runs/paper") / source.name
+out.parent.mkdir(exist_ok=True, parents=True)
+shutil.copyfile(rebuilt, out)
+print(f"Rebuilt Appendix G and verified all 29 pages at 144 dpi. Saved {out}")
 PY

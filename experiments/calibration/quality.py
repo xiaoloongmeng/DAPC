@@ -8,10 +8,11 @@ from pathlib import Path
 
 import numpy as np
 
+from dapc.compressor import score_document
+
 from .prepare import DOCS_SHA
 from .protocol import (BUDGETS, HERE, METHODS, MODEL, SEED, TEMPLATES, choose, decode,
                        digest, make_refs, scores, suffix)
-from .timing import groups, profile
 
 
 def questions(tok, doc):
@@ -21,29 +22,6 @@ def questions(tok, doc):
     if any(digest(ids) != q["sha"] for ids, q in zip(queries, doc["qs"])):
         raise ValueError(f"Question suffix changed for {doc['doc']}")
     return refs["N"] + refs["Q"] + refs["NA"] + queries
-
-
-def score_document(model, doc, queries):
-    """Score one set of equally sized chunks at a time, reusing each source prefill."""
-    import torch
-    from transformers import DynamicCache
-
-    x = np.empty((len(queries), len(doc["ids"])), dtype=np.float32)
-    start = 0
-    with torch.inference_mode():
-        for blocks in groups(doc["ids"]):
-            b, n = len(blocks), len(blocks[0])
-            src = torch.tensor(blocks, device=model.device)
-            cache = model(input_ids=src, past_key_values=DynamicCache(), use_cache=True,
-                          num_logits_to_keep=1, output_attentions=False,
-                          return_dict=True).past_key_values
-            for j, query in enumerate(queries):
-                x[j, start:start+b*n] = profile(model, cache, b, n, query)
-            start += b * n
-            del cache
-    if start != len(doc["ids"]) or not np.isfinite(x).all() or x.min() < 0:
-        raise ValueError("Incomplete or non-finite attention")
-    return x
 
 
 def score(args, tok, docs):
@@ -73,7 +51,7 @@ def score(args, tok, docs):
             load(dest, tok, doc)
             continue
         seq = questions(tok, doc)
-        x = score_document(model, doc, seq)
+        x = score_document(model, doc["ids"], seq)
         tmp = dest.with_suffix(".part")
         with tmp.open("wb") as f:
             np.savez(f, x=x, sids=[q["sid"] for q in doc["qs"]], lengths=list(map(len, seq)),

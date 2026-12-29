@@ -5,10 +5,10 @@ import json
 
 import numpy as np
 
+from dapc.compressor import score_document
 from dapc.decomposition import align
 from experiments.calibration.prepare import DOCS_SHA
 from experiments.calibration.protocol import digest, make_refs, suffix
-from experiments.calibration.quality import score_document
 
 SIZE = 1024
 BATCH = 8
@@ -67,7 +67,7 @@ def measure(model, group, maps, index, prompts):
     for j in range(4):
         seq = np.take_along_axis(group, maps[:, j], axis=1).ravel().tolist()
         # A negative reference is needed only in the original order.
-        x = score_document(model, {"ids": seq}, prompts if j == 0 else prompts[:4])
+        x = score_document(model, seq, prompts if j == 0 else prompts[:4])
         block = x[:, index*SIZE:(index+1)*SIZE]
         positive[:, j] = block[:4]
         if j == 0:

@@ -26,7 +26,7 @@
 
 ## Reproduction
 
-Run the three commands below from the repository root with Bash and Python 3.10+. Install NumPy and Matplotlib with `python -m pip install numpy matplotlib`. The default runs use the released measurements offline. Each experiment also includes instructions for collecting new observations with a model.
+From the repository root, install the [offline dependencies](requirements.txt) with `python -m pip install -r requirements.txt`. Use Bash and Python 3.10+. The three commands below reproduce results from the released measurements on CPU. Each experiment also documents how to run the model.
 
 ### 1. Where does the answer disappear?
 

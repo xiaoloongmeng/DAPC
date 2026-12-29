@@ -5,7 +5,7 @@
 The paper groups seven terms of a three-factor ANOVA into three components. We split the query group in two. This gives **four components of the same three factors**. No new factor or extra forward pass is needed for the split itself.
 
 ~~~bash
-python -m pip install numpy matplotlib
+python -m pip install -r requirements.txt
 bash scripts/reproduce_decomposition.sh reference
 ~~~
 
@@ -67,36 +67,21 @@ On a given forward pass, **per head** decomposes each head before averaging the 
 
 Removing the shared rows from the statistic increases the share on all six tasks. The remaining rows include any tokens after the question. Both the common profile and the choice of denominator matter when suffix lengths differ. The 1.40% describes the pooled, full-template readout. It does not quantify how much the question matters for answering. No downstream accuracy is inferred from this control.
 
-## From signed token scores to NN, NQ and QQ
+## How much of the query score persists across sentence orders?
 
-[Score decomposition](../../dapc/decomposition.py) · [Block analysis](study.py) · [Selector](../../dapc/selection.py) · [QA experiment](../calibration/README.md)
-
-For one token, let $A_p$ be its target attention in order $p$ and $F_p$ the average of three task-matched profiles. The substitute questions ask about dates, people and organizations, and locations. The four-profile background $B_p$ includes the target. Let $C_p$ be its residual.
+For each order $p$, compute the [three-component score](README.md#turning-the-decomposition-into-a-token-score) using the target attention $A_p$ and the mean reference attention $F_p$. Order zero is the original.
 
 $$
-B_p = (A_p+3F_p)/4, \qquad C_p=A_p-B_p.
+Q_p=\frac{3}{4}(A_p-F_p),\qquad R=\operatorname{avg}_p Q_p,\qquad D=Q_0-R.
 $$
 
-For the original order $p=0$, the **signed** effects are
+The [block analysis](study.py) splits $Q=Q_0$ into the average response $R$ and the change $D$ for the original order. The [QA experiment](../calibration/README.md) only needs the original order. For the short negative prompt with attention $L$, the original CAD score satisfies
 
 $$
-I=\operatorname{avg}_p B_p, \qquad S=B_0-I, \qquad
-R=\operatorname{avg}_p C_p, \qquad D=C_0-R.
-$$
-
-Thus $A_0=I+S+R+D$. Signed effects can be negative. Variance shares use centered sums of squares across the full grid. Squaring these four scores at one token in the original order would answer a different question.
-
-$$
-Q=R+D=C_0=\frac{3}{4}(A_0-F_0), \qquad
 N=A_0-L=\frac{4}{3}Q+(F_0-L).
 $$
 
-The original negative prompt gives $L$. It is a cheap proxy for the matched reference profile $F_0$. The positive scale factor alone preserves rankings. The additional term $F_0-L$ varies by token and can move both anchors and spans. We only need permutations to separate $R$ and $D$. Their sum can be obtained directly in the original order.
-
-- **NN** uses $N$ for candidate endpoints and ranking.
-- **NQ** keeps those endpoints, ranks the resulting spans by their average $Q$ and uses $Q$ for residual token selection. This requires the negative prompt and three matched references.
-- **QQ** also selects endpoints with $Q$. It no longer needs $L$.
-- **P1** and **N/A** each use one matched profile for both steps. Their scores subtract the date question or the literal placeholder in the same task template. The reader always receives the real question.
+The multiplier preserves rankings. The difference $F_0-L$ varies across tokens and can change which anchors and spans the [selector](../../dapc/selection.py) keeps.
 
 **What changed in the ranking?** A separate signed-score analysis uses one fixed question and block per document, with suffix rows averaged and heads and layers summed. On the full block, the top 204 positions of $F_0-L$ alone overlap the top 204 of $N$ by **75.23%**. The top 204 of $Q$ overlap those of $N$ by **36.71%**. After excluding eight tokens at each end, we compare the top 204 positions under $Q$ to the next 204. The across-order component $R$ accounts for **84.42%** of that signed score gap and $D$ for **15.58%**. These are ratios of task-averaged score differences on positions chosen by $Q$. They have a different denominator from the variance shares above and do not measure answer recall.
 

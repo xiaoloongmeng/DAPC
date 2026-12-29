@@ -1,6 +1,6 @@
 # DenseNeedle · position sensitivity and target truncation
 
-This is the synthetic retrieval experiment from [Figure 1a–b and Appendices B.1, B.3 and D.2](../../paper/DAPC-complete.pdf). Run commands in the repository root. The original MQAR smoke test in the demo has a different data format and metric.
+This is the synthetic retrieval experiment from [Figure 1a–b and Appendices B.1, B.3 and D.2](../../paper/DAPC-extended.pdf). Run commands in the repository root.
 
 | Goal | Command | Output under the run directory |
 |---|---|---|

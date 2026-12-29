@@ -1,6 +1,6 @@
 # Reference prompts for DAPC
 
-[Appendix G](../../paper/DAPC-appendix-G.pdf) asks how the background attention estimate affects span selection and cost. Run all commands from the repository root. The release separates recomputing statistics from generating new answers.
+[Appendix G, page 29](../../paper/DAPC-extended.pdf#page=29) asks how the background attention estimate affects span selection and cost. Run all commands from the repository root. The release separates recomputing statistics from generating new answers.
 
 ## Offline table
 
@@ -36,7 +36,7 @@ This table averages timing across both budgets. The [homepage chart](../../docs/
 
 ## Reference prompts and scoring
 
-For each 1,024-token source chunk, prefill once and read each suffix against its KV cache. Average suffix-to-source attention over suffix rows, then sum heads and layers in FP32. Crop back to the source length after each read. [Templates](templates.json) and [suffix construction](protocol.py) preserve whitespace, including the original NarrativeQA spelling.
+For each 1,024-token source chunk, prefill once and read each suffix against its KV cache. Average suffix-to-source attention over suffix rows, then sum heads and layers in FP32. Crop back to the source length after each read. [Task templates](templates.json) and [suffix construction](../../dapc/compressor.py) preserve whitespace, including the original NarrativeQA spelling.
 
 - `A` is the profile for the actual question in the positive task template.
 - `L` uses the standalone negative instruction *Pay attention to redundant information.* The original contrast is `N = A − L`.
@@ -73,6 +73,8 @@ def compare(question, negative, date, people, places, placeholder, budget):
     return {arm: select_method(profiles, arm, budget)
             for arm in ("POSITIVE", "NN", "NQ", "P1", "NA", "QQ")}
 ~~~
+
+For your own documents, import `DAPCCompressor` and `DAPCConfig` from `dapc` in the scoring environment. The [compressor](../../dapc/compressor.py) uses the same scoring and selection rules. By default, all positions are eligible and the question template is `{input}`. The benchmark applies the task templates and the 16-token eligibility rule above.
 
 ## Fresh model run
 
@@ -123,4 +125,4 @@ The archived reader input digest is `b3b9a333986ad707c1b00bfbf1c7ef0f90f20e5784b
 CUDA_VISIBLE_DEVICES='' "$PYTHON" -m experiments.calibration.timing --cpu-check
 ~~~
 
-To rebuild Appendix G, install PyMuPDF 1.24+ and a TeX Live distribution with pdfLaTeX, TeX Gyre Termes, Courier, booktabs and microtype. Run `PYTHON=python3 bash paper/build.sh` using the environment with PyMuPDF. The build saves the new page and a copy of the extended paper under `runs/paper/`, verifies that the original bytes remain at the start of the extended file, and compares text and 144 dpi renders on all 28 original pages. The [camera-ready PDF](../../paper/DAPC-complete.pdf) stays unchanged.
+To rebuild Appendix G, install PyMuPDF 1.24+ and a TeX Live distribution with pdfLaTeX, TeX Gyre Termes, Courier, booktabs and microtype. Run `PYTHON=python3 bash paper/build.sh` using the environment with PyMuPDF. The script replaces only page 29 in a temporary copy of the [extended paper](../../paper/DAPC-extended.pdf). It verifies the text and 144 dpi rendering of all 29 pages before writing `runs/paper/DAPC-extended.pdf`.

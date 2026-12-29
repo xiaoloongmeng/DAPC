@@ -9,7 +9,7 @@
 Run from the repository root with Python 3.10+ and Bash. NumPy suffices for the numbers. Matplotlib generates the PNG and PDF.
 
 ~~~bash
-python -m pip install numpy matplotlib
+python -m pip install -r requirements.txt
 bash scripts/reproduce_decomposition.sh
 ~~~
 
@@ -39,7 +39,7 @@ This gives $A_{q,p}=I+S_p+Q_{q,p}$. In the original sentence order we write $A$,
 | $S$ | Change in shared attention when sentence order changes | Order and token × order | 57.7% |
 | $Q$ | Question-specific deviation in the current order | Every term involving the question | 20.1% |
 
-The left panel reproduces [Figure 1c](../../paper/DAPC-complete.pdf) from the [values extracted from its vector paths](reference/figure1c.csv). The paper used 300 samples, 12 queries and 10 sentence orders, with the first context position excluded. The paper and the QA study use different question sets. Each defines its own background and query component. The fractions are computed per head, then averaged across heads and samples within a layer. The legend averages the 28 layers. Variance analysis centers $I$ before measuring its energy. The signed decomposition retains its mean.
+The left panel reproduces [Figure 1c](../../paper/DAPC-extended.pdf) from the [values extracted from its vector paths](reference/figure1c.csv). The paper used 300 samples, 12 queries and 10 sentence orders, with the first context position excluded. The paper and the QA study use different question sets. Each defines its own background and query component. The fractions are computed per head, then averaged across heads and samples within a layer. The legend averages the 28 layers. Variance analysis centers $I$ before measuring its energy. The signed decomposition retains its mean.
 
 With PyMuPDF installed, the plotted values can be [extracted](extract_published.py) again directly from the unchanged paper.
 
@@ -117,4 +117,4 @@ bash scripts/reproduce_decomposition.sh check-inputs
 bash scripts/reproduce_decomposition.sh score-three
 ~~~
 
-The fresh signed scores go to `$OUT/score-three/`. Add `--limit 1` to check one block. Use `bash scripts/reproduce_calibration.sh` for the archived F1 and timing data, or follow the [full QA protocol](../calibration/README.md#fresh-model-run) to generate new answers. [Additional analyses](SUPPLEMENT.md) retain the previous four-component study and its original `reference` mode.
+The fresh signed scores go to `$OUT/score-three/`. Add `--limit 1` to check one block. Use `bash scripts/reproduce_calibration.sh` for the archived F1 and timing data, or follow the [full QA protocol](../calibration/README.md#fresh-model-run) to generate new answers. [Additional controls](SUPPLEMENT.md) measure how sentence order and the choice of attention rows affect the result.

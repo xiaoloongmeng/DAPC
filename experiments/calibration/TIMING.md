@@ -35,7 +35,7 @@ directory.
 
 The default measures all 12 methods. `--arms 6` selects POSITIVE, NN, NQ, P1,
 NA and QQ. Choose this option at the start of a separate run. The
-[shared protocol](protocol.py) defines the scorer templates, references,
+[shared protocol](protocol.py) and [compressor](../../dapc/compressor.py) define the scorer templates, references,
 boundary and ranking rules. Pass `--verify-qa` to compare score, selection and
 compressed-text hashes against the quality run in the same work directory.
 This requires the independently computed vectors. If prompt files exist,

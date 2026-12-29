@@ -8,8 +8,8 @@ from pathlib import Path
 def extract(pdf):
     import pymupdf
 
-    if sha256(pdf.read_bytes()).hexdigest() != "01020344fbffd444c04e00c76931a8aa5fd70ee12d32f3af8f4bb914de810123":
-        raise ValueError("Expected the archived DAPC-complete.pdf")
+    if sha256(pdf.read_bytes()).hexdigest() != "a3bd1149a1520197faeb57d9bfca51c7be4265fcac0a99eae5356add121d240e":
+        raise ValueError("Expected the archived DAPC-extended.pdf")
     # Matplotlib's stackplot traces each band's lower edge left to right,
     # then the upper edge in reverse. PDF y coordinates increase downwards.
     colors = {(8, 81, 156): "S", (107, 174, 214): "I", (192, 80, 77): "Q"}
@@ -34,7 +34,7 @@ def extract(pdf):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pdf", type=Path, default=Path("paper/DAPC-complete.pdf"))
+    parser.add_argument("--pdf", type=Path, default=Path("paper/DAPC-extended.pdf"))
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)

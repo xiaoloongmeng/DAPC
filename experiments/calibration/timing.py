@@ -19,46 +19,11 @@ import uuid
 from collections import defaultdict
 from pathlib import Path
 
+from dapc.compressor import groups, profile
+
 SEED = 20261224
 MODES = ("first", "kv", "bg", "fresh")
 STAGES = ("encode", "suffix", "source", "background", "positive", "combine", "other")
-
-
-def groups(ids):
-    """Yield up to eight equal-length 1,024-token chunks. Never pad a short tail."""
-    end = len(ids) // 1024 * 1024
-    for i in range(0, end, 8192):
-        yield [ids[j:j + 1024] for j in range(i, min(i + 8192, end), 1024)]
-    if end < len(ids):
-        yield [ids[end:]]
-
-
-def profile(model, kv, b, n, query):
-    """Read a suffix against b cached chunks of n tokens and restore their KV.
-
-    The layer/head sum and suffix-row mean are taken in FP32. The result is
-    a flat NumPy array in source order. Call inside torch.inference_mode().
-    """
-    import torch
-
-    if kv.get_seq_length() != n:
-        raise ValueError("The cache must contain exactly the source tokens")
-    ids = torch.tensor([query] * b, device=model.device)
-    mask = torch.ones((b, n + len(query)), device=model.device, dtype=torch.long)
-    try:
-        out = model(input_ids=ids, attention_mask=mask, past_key_values=kv,
-                    use_cache=True, output_attentions=True, num_logits_to_keep=1,
-                    return_dict=True)
-        if not out.attentions or out.attentions[0] is None:
-            raise RuntimeError("Expected attention weights from Qwen2 SDPA with eager readout")
-        score = torch.zeros((b, n), device=model.device, dtype=torch.float32)
-        for att in out.attentions:
-            score.add_(att[:, :, :, :n].float().mean(dim=2).sum(dim=1))
-    finally:
-        kv.crop(n)
-    if kv.get_seq_length() != n:
-        raise RuntimeError("A suffix changed the length of the source cache")
-    return score.cpu().numpy().ravel()
 
 
 def _require(ok, message):
@@ -272,7 +237,7 @@ def _foreign(gpu):
 def _run(out, args, tok, docs, arms, device, gpu):
     import torch
     import transformers
-    from dapc import selection
+    from dapc import compressor, selection
     from . import protocol
 
     model = transformers.AutoModelForCausalLM.from_pretrained(
@@ -282,7 +247,8 @@ def _run(out, args, tok, docs, arms, device, gpu):
     schedule = _schedule(len(docs), arms, args.repeats, SEED)
     items = [dict(doc=d["doc"], task=d["dataset"], n=len(d["ids"]), eligible=d["eligible"],
                   sids=[q["sid"] for q in d["qs"]]) for d in docs]
-    paths = [args.work / "docs.jsonl", Path(__file__), Path(selection.__file__), Path(protocol.__file__),
+    paths = [args.work / "docs.jsonl", Path(__file__), Path(compressor.__file__),
+             Path(selection.__file__), Path(protocol.__file__),
              Path(protocol.__file__).with_name("templates.json")]
     spec = dict(docs=items, seed=SEED, schedule=schedule, arms=arms, repeats=args.repeats,
                 gpu=torch.cuda.get_device_name(device), torch=str(torch.__version__),

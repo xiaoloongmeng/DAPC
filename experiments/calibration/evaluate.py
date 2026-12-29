@@ -2,11 +2,18 @@
 import argparse
 import csv
 import json
+import re
+import string
 from collections import Counter
 from pathlib import Path
 
-from dapc.metrics import normalize_answer
 from .protocol import BUDGETS, METHODS, digest
+
+
+def normalize_answer(text):
+    """Use LongBench English QA normalization before computing word overlap."""
+    text = text.lower().translate(str.maketrans("", "", string.punctuation))
+    return " ".join(re.sub(r"\b(a|an|the)\b", " ", text).split())
 
 
 def counts(prediction, answers):
